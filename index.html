@@ -25132,7 +25132,12 @@ const _h=p2DocHqLine; p2DocHqLine=function(a){ const h=_h.apply(this,arguments)|
  let busy=false;
  function autoRetro(){ if(busy) return false; busy=true; let ch=false;
   try{ PCLOSE.ids=PCLOSE.ids||{}; PCLOSE.noAuto=PCLOSE.noAuto||{}; const cm=curM(), fy=fromY();
-   Object.keys(PCLOSE.ids).forEach(id=>{ const q=PCLOSE.ids[id]; if(!(q&&q.auto)) return; const a=(APPS||[]).find(x=>x.id===id); const d=a?sd(a):''; if(!a||res(a)!=='sold'||a.status==='cancelled'||!d||d.slice(0,7)<=_cySub(a).slice(0,7)){ delete PCLOSE.ids[id]; ch=true; } });
+   Object.keys(PCLOSE.ids).forEach(id=>{ const q=PCLOSE.ids[id]; if(!(q&&q.auto&&!q.wait)) return; const a=(APPS||[]).find(x=>x.id===id); const d=a?sd(a):''; if(!a||res(a)!=='sold'||a.status==='cancelled'||!d||d.slice(0,7)<=_cySub(a).slice(0,7)){ delete PCLOSE.ids[id]; ch=true; } });
+   Object.keys(PCLOSE.ids).forEach(id=>{ const q=PCLOSE.ids[id]; if(!(q&&q.auto&&q.wait)) return; const a=(APPS||[]).find(x=>x.id===id); const r=a?res(a):''; if(!a||a.status==='cancelled'||(r!=='waiting'&&r!=='deposit')){ delete PCLOSE.ids[id]; ch=true; } });
+   /* รอลูกค้า/มัดจำ ที่สาขาบันทึกผลเดือนนี้ แต่ส่งเคสเดือนก่อน → ยกเข้าเดือนนี้เอง (ขึ้นการ์ด ธ.ค. · เดือนที่ส่งเป็น "ยกไป") */
+   (APPS||[]).forEach(a=>{ const r=res(a); if(!a||(r!=='waiting'&&r!=='deposit')||a.status==='cancelled'||!a.submittedAt||PCLOSE.ids[a.id]||PCLOSE.noAuto[a.id]) return; const at=+((a.sale||{}).at)||0; if(!at) return; const rd=_ymdStr(at); if(rd<fy||rd.slice(0,7)!==cm) return; const ym=_cySub(a).slice(0,7); if(rd.slice(0,7)<=ym) return;
+    let ap=''; try{ ap=_cyAppt(a)||''; }catch(e){}
+    PCLOSE.ids[a.id]={carry:1,auto:1,wait:1,path:[cm],appt:ap,at:Date.now(),by:'ระบบ',ym:ym,reason:'นับอัตโนมัติ: ส่งเคสเดือนก่อน สาขาบันทึกผลรอลูกค้า/มัดจำเดือนนี้'}; ch=true; });
    (APPS||[]).forEach(a=>{ if(!a||res(a)!=='sold'||a.status==='cancelled'||!a.submittedAt||PCLOSE.ids[a.id]||PCLOSE.noAuto[a.id]) return; const d=sd(a); if(!d||d<fy||d.slice(0,7)!==cm) return; const ym=_cySub(a).slice(0,7); if(d.slice(0,7)<=ym) return;
     PCLOSE.ids[a.id]={carry:1,retro:1,auto:1,path:[d.slice(0,7)],appt:'',soldDay:d,at:Date.now(),by:'ระบบ',ym:ym,reason:'นับอัตโนมัติ: ส่งเคสเดือนก่อน ขายเดือนนี้ (วันขายจาก H-Cap/เลขสัญญา)'}; ch=true; });
    if(ch&&isHQ()){ try{ pcSave(); }catch(e){} }
